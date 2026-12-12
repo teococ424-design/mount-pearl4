@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{TITLE}} | Mountain Pearl</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/vendor/fonts.css">
+  <style>
+    body { margin: 0; background: #F6F1EA; color: #1A1A1A; font-family: Inter, sans-serif; line-height: 1.75; }
+    header { background: #234032; padding: 1.4rem 1.5rem; }
+    header .in, main { max-width: 760px; margin: 0 auto; }
+    header .in { display: flex; justify-content: space-between; align-items: center; }
+    header a { color: #C8A96A; text-decoration: none; }
+    .logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 600; }
+    .back { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+    main { padding: 4rem 1.5rem 6rem; }
+    h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 5vw, 3rem); color: #234032; margin: 0 0 2rem; font-weight: 600; }
+    h2 { font-family: 'Playfair Display', serif; color: #234032; font-size: 1.35rem; margin: 2.2rem 0 .4rem; font-weight: 600; }
+    p { color: rgba(26,26,26,.78); font-weight: 300; margin: 0 0 1rem; }
+    .lang { font-size: 13px; margin-top: 3rem; } .lang a { color: #234032; }
+  </style>
+</head>
+<body>
+  <header><div class="in"><a href="/{{LANG}}/" class="logo">Mountain Pearl</a><a href="/{{LANG}}/" class="back">← {{t.back_home}}</a></div></header>
+  <main>
+    <h1>{{TITLE}}</h1>
+    {{{BODY}}}
+    <p class="lang"><a href="/{{OTHER}}/{{WHICH}}">{{OTHER}}</a></p>
+  </main>
+</body>
+</html>
