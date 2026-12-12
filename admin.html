@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin · Mountain Pearl</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23234032'/><circle cx='32' cy='32' r='13' fill='%23C8A96A'/></svg>">
+  <link rel="stylesheet" href="/vendor/fonts.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/css/tw.css">
+  <script src="/vendor/lucide.min.js"></script>
+  <script defer src="/admin/admin.js"></script>
+  <script defer src="/vendor/alpine-focus.min.js"></script>
+  <script defer src="/vendor/alpine-collapse.min.js"></script>
+  <script defer src="/vendor/alpine.min.js"></script>
+</head>
+<body class="bg-[#F4F1EB] text-charcoal font-sans antialiased" x-data="admin()" :lang="lang">
+
+<!-- Boot splash -->
+<div x-show="!ready" class="fixed inset-0 flex items-center justify-center bg-forest"><div class="pearl"></div></div>
+
+<!-- ===================== LOGIN ===================== -->
+<div x-show="ready && !me" x-cloak class="min-h-screen grid lg:grid-cols-2">
+  <div class="hidden lg:block relative bg-forest overflow-hidden">
+    <img src="/images/pensiune-terrace-view.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-50">
+    <div class="absolute inset-0 bg-gradient-to-t from-forest via-forest/40 to-transparent"></div>
+    <div class="absolute bottom-14 left-14 right-14 text-beige">
+      <p class="font-serif text-5xl text-gold">Mountain Pearl</p>
+      <p class="mt-3 text-beige/70 tracking-[0.3em] uppercase text-xs">Desești · Maramureș</p>
+    </div>
+  </div>
+  <div class="flex items-center justify-center p-6 sm:p-10">
+    <form @submit.prevent="doLogin()" class="w-full max-w-sm">
+      <div class="flex items-center gap-3 mb-10 lg:hidden"><span class="pearl pearl--sm"></span><span class="font-serif text-2xl text-forest">Mountain Pearl</span></div>
+      <h1 class="font-serif text-3xl text-forest" x-text="t('signin')"></h1>
+      <p class="text-sm text-charcoal/50 mt-1">Admin</p>
+      <label class="block mt-8"><span class="lbl" x-text="t('username')"></span>
+        <input x-model="login.username" autocomplete="username" required class="inp" autofocus></label>
+      <label class="block mt-4"><span class="lbl" x-text="t('password')"></span>
+        <input x-model="login.password" type="password" autocomplete="current-password" required class="inp"></label>
+      <p x-show="login.error" class="text-sm text-red-600 mt-4" x-text="login.error"></p>
+      <button class="btn btn-primary w-full mt-7 py-3" :disabled="login.busy"><span x-text="t('login')"></span></button>
+      <div class="flex justify-between items-center mt-8 text-xs text-charcoal/50">
+        <a href="/" class="hover:text-forest">← <span x-text="t('view_site')"></span></a>
+        <div class="seg"><button type="button" @click="setLang('ro')" :class="lang==='ro'&&'on'">RO</button><button type="button" @click="setLang('en')" :class="lang==='en'&&'on'">EN</button></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div x-show="ready && me" x-cloak class="min-h-screen lg:pl-64">
+  <!-- Sidebar -->
+  <div x-show="sideOpen" x-transition.opacity class="fixed inset-0 bg-black/40 z-30 lg:hidden" @click="sideOpen=false"></div>
+  <aside class="fixed inset-y-0 left-0 w-64 bg-forest text-beige z-40 flex flex-col transition-transform duration-300 lg:translate-x-0"
+         :class="sideOpen ? 'translate-x-0' : '-translate-x-full'">
+    <div class="px-6 py-6 flex items-center gap-3 border-b border-white/10">
+      <span class="pearl pearl--sm"></span><div><p class="font-serif text-xl text-gold leading-none">Mountain Pearl</p><p class="text-[10px] tracking-[0.3em] uppercase text-beige/50 mt-1">Admin</p></div>
+    </div>
+    <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-0.5 text-[14px]">
+      <template x-for="item in [['dashboard','layout-dashboard'],['bookings','calendar-check'],['calendar','calendar-range'],['rooms','bed-double'],['gallery','images'],['content','file-pen-line'],['messages','mail'],['settings','settings']]" :key="item[0]">
+        <a :href="'#'+item[0]" @click.prevent="go(item[0])" class="nav" :class="view===item[0] && 'nav--on'">
+          <i :data-lucide="item[1]" class="h-[18px] w-[18px]"></i><span x-text="t('nav_'+item[0])"></span>
+          <span x-show="item[0]==='bookings' && stats?.pending" class="ml-auto badge-dot" x-text="stats?.pending"></span>
+          <span x-show="item[0]==='messages' && stats?.unreadMessages" class="ml-auto badge-dot" x-text="stats?.unreadMessages"></span>
+        </a>
+      </template>
+    </nav>
+    <div class="p-4 border-t border-white/10 space-y-3 text-sm">
+      <div class="flex items-center justify-between">
+        <div class="seg seg--dark"><button @click="setLang('ro')" :class="lang==='ro'&&'on'">RO</button><button @click="setLang('en')" :class="lang==='en'&&'on'">EN</button></div>
+        <a href="/" target="_blank" class="text-beige/60 hover:text-gold flex items-center gap-1.5 text-xs"><i data-lucide="external-link" class="h-3.5 w-3.5"></i><span x-text="t('view_site')"></span></a>
+      </div>
+      <button @click="logout()" class="w-full flex items-center gap-2 text-beige/60 hover:text-gold text-xs"><i data-lucide="log-out" class="h-3.5 w-3.5"></i><span x-text="t('logout') + ' · ' + (me?.username||'')"></span></button>
+    </div>
+  </aside>
+
+  <!-- Top bar (mobile) -->
+  <header class="lg:hidden sticky top-0 z-20 bg-forest text-beige flex items-center justify-between px-4 py-3">
+    <button @click="sideOpen=true" class="p-2 -ml-2" aria-label="Menu"><i data-lucide="menu" class="h-5 w-5"></i></button>
+    <span class="font-serif text-lg text-gold" x-text="t('nav_'+view)"></span>
+    <button @click="openBooking(null)" class="p-2 -mr-2 text-gold" :aria-label="t('new_booking')"><i data-lucide="plus" class="h-5 w-5"></i></button>
+  </header>
+
+  <main class="p-4 sm:p-6 lg:p-10 max-w-[1400px]">
+    <div class="hidden lg:flex items-end justify-between mb-8">
+      <h1 class="font-serif text-3xl text-forest" x-text="t('nav_'+view)"></h1>
+      <button @click="openBooking(null)" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i><span x-text="t('new_booking')"></span></button>
+    </div>
+
+    <!-- ========== DASHBOARD ========== -->
+    <section x-show="view==='dashboard'" x-cloak>
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4" x-show="stats">
+        <template x-for="k in [['arrivalsToday','arrivals_today','log-in'],['departuresToday','departures_today','log-out'],['inHouse','in_house','bed'],['pending','pending','hourglass'],['revenueMonth','revenue_month','wallet'],['occupancy30','occupancy30','gauge']]" :key="k[0]">
+          <div class="card p-5">
+            <div class="flex items-center justify-between text-charcoal/45"><span class="text-[11px] uppercase tracking-wider font-semibold" x-text="t(k[1])"></span><i :data-lucide="k[2]" class="h-4 w-4"></i></div>
+            <p class="font-serif text-3xl text-forest mt-3" x-text="k[0]==='revenueMonth' ? money(stats?.[k[0]]) : k[0]==='occupancy30' ? (stats?.[k[0]] ?? 0) + '%' : stats?.[k[0]]"></p>
+          </div>
+        </template>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-5 mt-6">
+        <template x-for="list in [['upcoming','upcoming'],['recent','recent']]" :key="list[0]">
+          <div class="card min-w-0">
+            <h2 class="px-5 pt-5 pb-3 font-serif text-xl text-forest" x-text="t(list[1])"></h2>
+            <ul class="divide-y divide-charcoal/5">
+              <template x-for="b in (stats?.[list[0]] || [])" :key="b.id">
+                <li><button @click="openBooking(b)" class="w-full text-left px-5 py-3.5 flex items-center gap-4 hover:bg-beige/60 transition">
+                  <div class="date-chip"><span x-text="new Date(b.check_in+'T12:00:00Z').getUTCDate()"></span><small x-text="new Date(b.check_in+'T12:00:00Z').toLocaleDateString(lang==='ro'?'ro-RO':'en-GB',{month:'short',timeZone:'UTC'})"></small></div>
+                  <div class="min-w-0 flex-1"><p class="font-medium truncate" x-text="b.name"></p><p class="text-xs text-charcoal/50 truncate" x-text="b.room_name + ' · ' + nightsOf(b) + ' ' + t('nights') + ' · ' + b.guests + ' ' + t('guests').toLowerCase()"></p></div>
+                  <span class="pill" :class="'pill--'+b.status" x-text="t('st_'+b.status)"></span>
+                </button></li>
+              </template>
+              <li x-show="!(stats?.[list[0]]||[]).length" class="px-5 py-6 text-sm text-charcoal/40" x-text="t('none')"></li>
+            </ul>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- ========== BOOKINGS ========== -->
+    <section x-show="view==='bookings'" x-cloak>
+      <div class="card p-3 sm:p-4 flex flex-col md:flex-row gap-2.5 md:items-center">
+        <div class="relative flex-1"><i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-charcoal/35"></i>
+          <input x-model.debounce.300ms="filters.q" @input.debounce.300ms="loadBookings()" :placeholder="t('search')" class="inp !mt-0 pl-9"></div>
+        <select x-model="filters.status" @change="loadBookings()" class="inp !mt-0 md:w-44">
+          <option value="" x-text="t('all_statuses')"></option>
+          <template x-for="s in ['pending','confirmed','completed','cancelled']" :key="s"><option :value="s" x-text="t('st_'+s)"></option></template>
+        </select>
+        <select x-model="filters.room" @change="loadBookings()" class="inp !mt-0 md:w-52">
+          <option value="" x-text="t('all_rooms')"></option>
+          <template x-for="r in rooms" :key="r.id"><option :value="r.id" x-text="r.name"></option></template>
+        </select>
+        <select x-model="filters.sort" @change="loadBookings()" class="inp !mt-0 md:w-40">
+          <option value="created" x-text="t('sort_created')"></option><option value="checkin" x-text="t('sort_checkin')"></option>
+        </select>
+        <a href="/api/admin/bookings.csv" class="btn btn-ghost whitespace-nowrap"><i data-lucide="download" class="h-4 w-4"></i><span x-text="t('export')"></span></a>
+      </div>
+
+      <!-- table (desktop) -->
+      <div class="card mt-4 overflow-hidden hidden md:block">
+        <table class="w-full text-sm">
+          <thead class="bg-beige/70 text-[11px] uppercase tracking-wider text-charcoal/50"><tr>
+            <th class="th" x-text="t('ref')"></th><th class="th" x-text="t('guest')"></th><th class="th" x-text="t('room')"></th>
+            <th class="th" x-text="t('dates')"></th><th class="th text-center" x-text="t('guests')"></th><th class="th text-right" x-text="t('total')"></th><th class="th" x-text="t('status')"></th>
+          </tr></thead>
+          <tbody class="divide-y divide-charcoal/5">
+            <template x-for="b in bookings" :key="b.id">
+              <tr @click="openBooking(b)" class="cursor-pointer hover:bg-beige/50 transition">
+                <td class="td font-mono text-xs text-charcoal/60" x-text="b.ref"></td>
+                <td class="td"><p class="font-medium" x-text="b.name"></p><p class="text-xs text-charcoal/45" x-text="b.email || b.phone"></p></td>
+                <td class="td" x-text="b.room_name"></td>
+                <td class="td whitespace-nowrap"><span x-text="fdate(b.check_in)"></span> → <span x-text="fdate(b.check_out)"></span><p class="text-xs text-charcoal/45" x-text="nightsOf(b) + ' ' + t('nights')"></p></td>
+                <td class="td text-center" x-text="b.guests"></td>
+                <td class="td text-right font-medium tabular-nums" x-text="money(b.total)"></td>
+                <td class="td"><span class="pill" :class="'pill--'+b.status" x-text="t('st_'+b.status)"></span></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <p x-show="!bookings.length" class="p-8 text-center text-sm text-charcoal/40" x-text="t('none')"></p>
+      </div>
+      <!-- cards (mobile) -->
+      <div class="md:hidden mt-4 space-y-3">
+        <template x-for="b in bookings" :key="b.id">
+          <button @click="openBooking(b)" class="card w-full text-left p-4">
+            <div class="flex justify-between items-start gap-3"><div><p class="font-medium" x-text="b.name"></p><p class="text-xs text-charcoal/50" x-text="b.room_name"></p></div><span class="pill" :class="'pill--'+b.status" x-text="t('st_'+b.status)"></span></div>
+            <div class="flex justify-between mt-3 text-sm"><span x-text="fdate(b.check_in) + ' → ' + fdate(b.check_out)"></span><span class="font-semibold" x-text="money(b.total)"></span></div>
+          </button>
+        </template>
+        <p x-show="!bookings.length" class="p-8 text-center text-sm text-charcoal/40" x-text="t('none')"></p>
+      </div>
+    </section>
+
+    <!-- ========== CALENDAR ========== -->
+    <section x-show="view==='calendar'" x-cloak>
+      <div class="card p-4 flex flex-wrap items-center gap-3">
+        <button @click="shiftMonth(-1)" class="btn btn-ghost !px-2.5" aria-label="Prev"><i data-lucide="chevron-left" class="h-4 w-4"></i></button>
+        <p class="font-serif text-xl text-forest min-w-[11rem] text-center capitalize" x-text="monthLabel()"></p>
+        <button @click="shiftMonth(1)" class="btn btn-ghost !px-2.5" aria-label="Next"><i data-lucide="chevron-right" class="h-4 w-4"></i></button>
+        <button @click="loadCal(new Date().toISOString().slice(0,7))" class="btn btn-ghost text-xs" x-text="t('today')"></button>
+        <div class="flex flex-wrap gap-3 text-xs text-charcoal/60 md:ml-auto">
+          <span class="legend"><i class="cal-free"></i><span x-text="t('legend_free')"></span></span>
+          <span class="legend"><i class="cal-partial"></i><span x-text="t('legend_partial')"></span></span>
+          <span class="legend"><i class="cal-full"></i><span x-text="t('legend_full')"></span></span>
+          <span class="legend"><i class="cal-closed"></i><span x-text="t('legend_closed')"></span></span>
+        </div>
+      </div>
+      <p class="text-xs text-charcoal/50 mt-3 px-1" x-text="t('cal_hint')"></p>
+      <div class="card mt-3 overflow-x-auto" x-show="cal">
+        <table class="cal">
+          <thead><tr><th class="cal-room"></th>
+            <template x-for="d in cal?.days || []" :key="d"><th :class="dayLabel(d).we && 'cal-we'"><span x-text="dayLabel(d).w"></span><b x-text="dayLabel(d).n"></b></th></template>
+          </tr></thead>
+          <tbody>
+            <template x-for="room in cal?.rooms || []" :key="room.id">
+              <tr><th class="cal-room"><span x-text="room.name"></span><small x-text="room.units + ' × · ' + (room.active ? '' : '(hidden)')"></small></th>
+                <template x-for="c in room.cells" :key="c.date">
+                  <td><button type="button" @click="cellClick(room, c)" class="cal-cell" :class="cellClass(room, c)"
+                       :title="c.date + (c.reason ? ' — ' + c.reason : '') + (c.bookings.length ? ' — ' + c.bookings.map(b => b.name).join(', ') : '')">
+                    <span x-show="c.bookings.some(b=>b.start)" class="cal-start" x-text="c.bookings.find(b=>b.start)?.name.split(' ')[0]"></span>
+                    <span x-show="room.units>1 && c.booked && !c.bookings.some(b=>b.start)" x-text="c.booked + '/' + room.units" class="text-[10px]"></span>
+                  </button></td>
+                </template>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div x-show="calSel.length" x-transition class="fixed bottom-4 left-4 right-4 lg:left-72 z-20 card p-4 shadow-2xl flex flex-col md:flex-row gap-3 md:items-center">
+        <p class="text-sm font-medium"><span x-text="calSel.length"></span> <span x-text="t('selected')"></span></p>
+        <input x-model="calReason" :placeholder="t('reason')" class="inp !mt-0 md:w-60">
+        <label class="text-sm flex items-center gap-2"><input type="checkbox" x-model="calAll" class="accent-forest"><span x-text="t('all_rooms_too')"></span></label>
+        <div class="flex gap-2 md:ml-auto">
+          <button @click="applyBlocks('block')" class="btn btn-danger" x-text="t('close_dates')"></button>
+          <button @click="applyBlocks('unblock')" class="btn btn-primary" x-text="t('open_dates')"></button>
+          <button @click="calSel=[]" class="btn btn-ghost" x-text="t('clear')"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== ROOMS ========== -->
+    <section x-show="view==='rooms'" x-cloak>
+      <div class="flex justify-end mb-4"><button @click="editRoom(null)" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i><span x-text="t('add_room')"></span></button></div>
+      <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+        <template x-for="r in rooms" :key="r.id">
+          <button @click="editRoom(r)" class="card overflow-hidden text-left group" :class="!r.active && 'opacity-60'">
+            <div class="aspect-[16/10] overflow-hidden bg-beige"><img :src="r.image" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-700"></div>
+            <div class="p-5">
+              <div class="flex justify-between gap-2"><p class="font-serif text-lg text-forest leading-snug" x-text="r.name"></p><p class="font-semibold text-forest whitespace-nowrap" x-text="money(r.price)"></p></div>
+              <p class="text-xs text-charcoal/50 mt-1" x-text="r.name_ro"></p>
+              <div class="flex gap-2 mt-3 text-xs text-charcoal/60">
+                <span class="tag" x-text="r.capacity + ' pers.'"></span><span class="tag" x-text="r.units + ' ×'"></span>
+                <span class="tag" x-show="r.weekend_price" x-text="'WE ' + money(r.weekend_price)"></span>
+                <span class="tag !bg-red-50 !text-red-700" x-show="!r.active" x-text="t('no') + ' — ' + t('visible').toLowerCase()"></span>
+              </div>
+            </div>
+          </button>
+        </template>
+      </div>
+    </section>
+
+    <!-- ========== GALLERY ========== -->
+    <section x-show="view==='gallery'" x-cloak>
+      <label class="dropzone" :class="dragOver && 'dropzone--on'" @dragover.prevent="dragOver=true" @dragleave="dragOver=false" @drop.prevent="dragOver=false; addPhotos($event.dataTransfer.files)">
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" class="sr-only" @change="addPhotos($event.target.files); $event.target.value=''">
+        <i data-lucide="image-plus" class="h-8 w-8 text-gold"></i><span class="font-medium mt-2" x-text="t('upload')"></span><span class="text-xs text-charcoal/50" x-text="t('drop')"></span>
+      </label>
+      <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 mt-6">
+        <template x-for="(g, i) in gallery" :key="g.id">
+          <div class="card overflow-hidden" :class="!g.visible && 'opacity-60'">
+            <div class="relative aspect-[16/10] bg-beige"><img :src="g.src" alt="" class="w-full h-full object-cover" loading="lazy">
+              <div class="absolute top-2 right-2 flex gap-1.5">
+                <button @click="moveGallery(i,-1)" class="mini" aria-label="Up"><i data-lucide="arrow-left" class="h-3.5 w-3.5"></i></button>
+                <button @click="moveGallery(i,1)" class="mini" aria-label="Down"><i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></button>
+                <button @click="deleteGallery(g)" class="mini !text-red-600" aria-label="Delete"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+              </div>
+              <span class="absolute top-2 left-2 mini !w-auto px-2 text-[11px] font-semibold" x-text="'#' + (i+1)"></span>
+            </div>
+            <div class="p-4 grid grid-cols-2 gap-2 text-sm" @change="saveGalleryItem(g)">
+              <label><span class="lbl" x-text="t('title_en')"></span><input x-model="g.title" class="inp"></label>
+              <label><span class="lbl" x-text="t('title_ro')"></span><input x-model="g.title_ro" class="inp"></label>
+              <label><span class="lbl" x-text="t('alt_en')"></span><input x-model="g.alt" class="inp"></label>
+              <label><span class="lbl" x-text="t('alt_ro')"></span><input x-model="g.alt_ro" class="inp"></label>
+              <label><span class="lbl" x-text="t('category')"></span><select x-model="g.category" class="inp"><template x-for="c in CATEGORIES" :key="c"><option :value="c" x-text="c" :selected="c===g.category"></option></template></select></label>
+              <label class="flex items-end gap-2 pb-2.5"><input type="checkbox" x-model="g.visible" class="accent-forest w-4 h-4"><span x-text="t('visible')"></span></label>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- ========== CONTENT ========== -->
+    <section x-show="view==='content'" x-cloak class="pb-24">
+      <p class="text-sm text-charcoal/60 mb-5" x-text="t('content_hint')"></p>
+      <div class="space-y-3">
+        <template x-for="sec in contentSections()" :key="sec">
+          <div class="card overflow-hidden">
+            <button @click="contentOpen = contentOpen===sec ? '' : sec; icons()" class="w-full flex justify-between items-center px-5 py-4 font-serif text-lg text-forest">
+              <span x-text="sec"></span><i data-lucide="chevron-down" class="h-4 w-4 transition" :class="contentOpen===sec && 'rotate-180'"></i>
+            </button>
+            <div x-show="contentOpen===sec" x-collapse.duration.200ms class="px-5 pb-6 space-y-5 border-t border-charcoal/5 pt-5">
+              <template x-for="item in content.filter(c => c.section===sec)" :key="item.key">
+                <div>
+                  <p class="lbl !mb-1.5" x-text="item.label"></p>
+                  <template x-if="item.type==='image'">
+                    <div class="flex items-center gap-4"><img :src="item.value" class="w-40 h-24 object-cover rounded-lg bg-beige" alt="">
+                      <button @click="pickImage(item,'value')" class="btn btn-ghost text-xs"><i data-lucide="upload" class="h-3.5 w-3.5"></i><span x-text="t('change_image')"></span></button></div>
+                  </template>
+                  <template x-if="item.type!=='image'">
+                    <div class="grid md:grid-cols-2 gap-3">
+                      <div><span class="lang-tag">EN</span>
+                        <template x-if="item.type==='textarea'"><textarea x-model="item.value" :rows="item.section==='Legal'?14:3" class="inp"></textarea></template>
+                        <template x-if="item.type==='text'"><input x-model="item.value" class="inp"></template></div>
+                      <div><span class="lang-tag">RO</span>
+                        <template x-if="item.type==='textarea'"><textarea x-model="item.value_ro" :rows="item.section==='Legal'?14:3" class="inp"></textarea></template>
+                        <template x-if="item.type==='text'"><input x-model="item.value_ro" class="inp"></template></div>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="fixed bottom-4 right-4 sm:right-8 z-20"><button @click="saveContent()" class="btn btn-primary shadow-xl py-3 px-6"><i data-lucide="save" class="h-4 w-4"></i><span x-text="t('save_all')"></span></button></div>
+    </section>
+
+    <!-- ========== MESSAGES ========== -->
+    <section x-show="view==='messages'" x-cloak>
+      <div class="space-y-3">
+        <template x-for="m in messages" :key="m.id">
+          <article class="card p-5" :class="!m.is_read && 'ring-1 ring-gold/60'">
+            <div class="flex flex-wrap justify-between gap-2">
+              <div><p class="font-medium flex items-center gap-2"><span x-show="!m.is_read" class="w-2 h-2 rounded-full bg-gold"></span><span x-text="m.name"></span></p>
+                <a :href="'mailto:'+m.email" class="text-sm text-forest underline-offset-2 hover:underline" x-text="m.email"></a></div>
+              <p class="text-xs text-charcoal/45" x-text="fdatetime(m.created_at)"></p>
+            </div>
+            <p class="mt-3 text-sm text-charcoal/80 whitespace-pre-line" x-text="m.message"></p>
+            <div class="flex gap-2 mt-4">
+              <a :href="'mailto:'+m.email+'?subject=Mountain Pearl'" class="btn btn-primary text-xs"><i data-lucide="reply" class="h-3.5 w-3.5"></i><span x-text="t('reply')"></span></a>
+              <button @click="toggleRead(m)" class="btn btn-ghost text-xs" x-text="m.is_read ? t('mark_unread') : t('mark_read')"></button>
+              <button @click="deleteMessage(m)" class="btn btn-ghost text-xs !text-red-600 ml-auto"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+            </div>
+          </article>
+        </template>
+        <p x-show="!messages.length" class="card p-8 text-center text-sm text-charcoal/40" x-text="t('none')"></p>
+      </div>
+    </section>
+
+    <!-- ========== SETTINGS ========== -->
+    <section x-show="view==='settings'" x-cloak class="grid lg:grid-cols-2 gap-5 items-start">
+      <form @submit.prevent="saveSettings()" class="card p-6">
+        <h2 class="font-serif text-xl text-forest mb-5" x-text="t('prices_rules')"></h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <template x-for="k in [['breakfast_price','number'],['spa_price','number'],['min_nights','number'],['max_nights','number'],['checkin_time','time'],['checkout_time','time'],['currency','text']]" :key="k[0]">
+            <label><span class="lbl" x-text="t(k[0])"></span>
+              <input :type="k[1]" min="0" step="any" x-model="settings[k[0]==='currency' ? 'currency_symbol' : k[0]]" class="inp"></label>
+          </template>
+          <label class="sm:col-span-2"><span class="lbl" x-text="t('notify_email')"></span><input type="email" x-model="settings.notify_email" class="inp" placeholder="office@mountainpearl.ro"></label>
+        </div>
+        <p class="text-xs mt-4 flex items-center gap-2" :class="emailEnabled ? 'text-emerald-700' : 'text-amber-700'"><i :data-lucide="emailEnabled ? 'check-circle' : 'alert-triangle'" class="h-4 w-4"></i><span x-text="emailEnabled ? t('email_on') : t('email_off')"></span></p>
+        <button class="btn btn-primary mt-6" x-text="t('save')"></button>
+      </form>
+      <form @submit.prevent="changePw()" class="card p-6">
+        <h2 class="font-serif text-xl text-forest mb-5" x-text="t('change_password')"></h2>
+        <label class="block"><span class="lbl" x-text="t('current_password')"></span><input type="password" x-model="pw.current" autocomplete="current-password" class="inp" required></label>
+        <label class="block mt-4"><span class="lbl" x-text="t('new_password')"></span><input type="password" x-model="pw.next" autocomplete="new-password" minlength="10" class="inp" required></label>
+        <button class="btn btn-primary mt-6" x-text="t('save')"></button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== BOOKING DRAWER ===================== -->
+<div x-show="drawer" x-cloak class="fixed inset-0 z-50" @keydown.escape.window="drawer=null">
+  <div class="absolute inset-0 bg-black/40" x-show="drawer" x-transition.opacity @click="drawer=null"></div>
+  <div class="absolute right-0 inset-y-0 w-full max-w-xl bg-white shadow-2xl flex flex-col" x-show="drawer"
+       x-transition:enter="transition duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+       x-transition:leave="transition duration-200" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full" x-trap.noscroll="!!drawer">
+    <template x-if="drawer">
+      <div class="flex flex-col h-full">
+        <div class="px-6 py-5 border-b border-charcoal/10 flex items-start justify-between gap-4">
+          <div><p class="text-xs font-mono text-charcoal/45" x-text="drawer.ref || ''"></p>
+            <h2 class="font-serif text-2xl text-forest" x-text="drawer.id ? (drawer.name || t('edit_booking')) : t('new_booking')"></h2>
+            <p class="text-xs text-charcoal/45 mt-1" x-show="drawer.id" x-text="t('created') + ': ' + fdatetime(drawer.created_at) + ' · ' + t('source') + ': ' + t(drawer.source)"></p></div>
+          <button @click="drawer=null" class="p-2 -mr-2 text-charcoal/50 hover:text-charcoal" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5" @change="quoteDrawer()">
+          <div x-show="drawer.id" class="flex flex-wrap gap-2">
+            <a :href="'tel:'+drawer.phone" x-show="drawer.phone" class="btn btn-ghost text-xs"><i data-lucide="phone" class="h-3.5 w-3.5"></i><span x-text="drawer.phone"></span></a>
+            <a :href="'mailto:'+drawer.email" x-show="drawer.email" class="btn btn-ghost text-xs"><i data-lucide="mail" class="h-3.5 w-3.5"></i><span x-text="drawer.email"></span></a>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="col-span-2"><span class="lbl" x-text="t('room')"></span>
+              <select x-model.number="drawer.room_id" class="inp"><template x-for="r in rooms" :key="r.id"><option :value="r.id" x-text="r.name + ' (' + r.capacity + ' pers.)'" :selected="r.id===drawer.room_id"></option></template></select></label>
+            <label><span class="lbl" x-text="t('check_in')"></span><input type="date" x-model="drawer.check_in" class="inp"></label>
+            <label><span class="lbl" x-text="t('check_out')"></span><input type="date" x-model="drawer.check_out" :min="drawer.check_in" class="inp"></label>
+            <label><span class="lbl" x-text="t('guests')"></span><input type="number" min="1" max="20" x-model.number="drawer.guests" class="inp"></label>
+            <label><span class="lbl" x-text="t('status')"></span>
+              <select x-model="drawer.status" class="inp"><template x-for="s in ['pending','confirmed','completed','cancelled']" :key="s"><option :value="s" x-text="t('st_'+s)" :selected="s===drawer.status"></option></template></select></label>
+          </div>
+          <div x-show="drawerQuote && drawerQuote.total !== null" class="rounded-xl px-4 py-3 text-sm flex items-center gap-2" :class="drawerQuote?.available ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'">
+            <i :data-lucide="drawerQuote?.available ? 'check-circle' : 'alert-triangle'" class="h-4 w-4"></i>
+            <span x-text="(drawerQuote?.available ? t('available') : t('unavailable')) + ' · ' + drawerQuote?.nights + ' ' + t('nights') + ' · ' + money(drawerQuote?.total)"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="col-span-2"><span class="lbl" x-text="t('name')"></span><input x-model="drawer.name" class="inp"></label>
+            <label><span class="lbl" x-text="t('email')"></span><input type="email" x-model="drawer.email" class="inp"></label>
+            <label><span class="lbl" x-text="t('phone')"></span><input type="tel" x-model="drawer.phone" class="inp"></label>
+            <label><span class="lbl" x-text="t('language')"></span><select x-model="drawer.lang" class="inp"><option value="ro">Română</option><option value="en">English</option></select></label>
+            <div class="flex flex-col justify-end gap-2 pb-1 text-sm">
+              <label class="flex items-center gap-2"><input type="checkbox" x-model="drawer.breakfast" class="accent-forest w-4 h-4"><span x-text="t('breakfast')"></span></label>
+              <label class="flex items-center gap-2"><input type="checkbox" x-model="drawer.spa" class="accent-forest w-4 h-4"><span x-text="t('spa')"></span></label>
+            </div>
+          </div>
+          <label class="block"><span class="lbl" x-text="t('total')"></span>
+            <div class="flex gap-2"><input type="number" step="0.01" min="0" x-model="drawer.total" class="inp !mt-0" :placeholder="drawerQuote?.total ?? ''">
+              <button type="button" @click="drawer.total = drawerQuote?.total ?? drawer.total" class="btn btn-ghost text-xs whitespace-nowrap"><i data-lucide="calculator" class="h-3.5 w-3.5"></i><span x-text="t('recalc')"></span></button></div></label>
+          <label class="block" x-show="drawer.message"><span class="lbl" x-text="t('guest_message')"></span><textarea x-model="drawer.message" rows="3" class="inp"></textarea></label>
+          <label class="block"><span class="lbl" x-text="t('notes')"></span><textarea x-model="drawer.admin_notes" rows="3" class="inp"></textarea></label>
+          <label class="flex items-center gap-2 text-sm text-charcoal/70" x-show="drawer.id && emailEnabled"><input type="checkbox" x-model="drawer.notifyGuest" class="accent-forest w-4 h-4"><span x-text="t('notify_guest')"></span></label>
+          <div x-show="conflict" class="rounded-xl bg-red-50 text-red-800 px-4 py-3 text-sm">
+            <p class="font-semibold" x-text="t('force_q')"></p><p x-text="conflict"></p>
+            <button @click="saveBooking(true)" class="btn btn-danger mt-3 text-xs" x-text="t('save_anyway')"></button>
+          </div>
+        </div>
+        <div class="px-6 py-4 border-t border-charcoal/10 flex flex-wrap gap-2">
+          <button @click="saveBooking()" class="btn btn-primary"><i data-lucide="check" class="h-4 w-4"></i><span x-text="t('save')"></span></button>
+          <button x-show="drawer.id && drawer.status==='pending'" @click="setStatus('confirmed')" class="btn btn-gold" x-text="t('confirm')"></button>
+          <button x-show="drawer.id && ['pending','confirmed'].includes(drawer.status)" @click="setStatus('cancelled')" class="btn btn-ghost" x-text="t('cancel_booking')"></button>
+          <button x-show="drawer.id" @click="deleteBooking()" class="btn btn-ghost !text-red-600 ml-auto" :aria-label="t('delete')"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+        </div>
+      </div>
+    </template>
+  </div>
+</div>
+
+<!-- ===================== ROOM EDITOR ===================== -->
+<div x-show="roomEdit" x-cloak class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6" @keydown.escape.window="roomEdit=null">
+  <div class="absolute inset-0 bg-black/40" @click="roomEdit=null"></div>
+  <template x-if="roomEdit">
+    <form @submit.prevent="saveRoom()" class="relative bg-white w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl" x-trap.noscroll="!!roomEdit">
+      <div class="sticky top-0 bg-white/95 backdrop-blur px-6 py-4 border-b border-charcoal/10 flex justify-between items-center z-10">
+        <h2 class="font-serif text-2xl text-forest" x-text="roomEdit.name || t('add_room')"></h2>
+        <button type="button" @click="roomEdit=null" class="p-2 -mr-2 text-charcoal/50"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <div class="p-6 grid sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2 flex items-center gap-4"><img :src="roomEdit.image" x-show="roomEdit.image" class="w-40 h-24 rounded-lg object-cover bg-beige" alt="">
+          <button type="button" @click="pickImage(roomEdit,'image')" class="btn btn-ghost text-xs"><i data-lucide="upload" class="h-3.5 w-3.5"></i><span x-text="t('change_image')"></span></button></div>
+        <label><span class="lbl" x-text="t('name_en')"></span><input x-model="roomEdit.name" required class="inp"></label>
+        <label><span class="lbl" x-text="t('name_ro')"></span><input x-model="roomEdit.name_ro" class="inp"></label>
+        <label><span class="lbl" x-text="t('badge_en')"></span><input x-model="roomEdit.badge" class="inp"></label>
+        <label><span class="lbl" x-text="t('badge_ro')"></span><input x-model="roomEdit.badge_ro" class="inp"></label>
+        <label><span class="lbl" x-text="t('desc_en')"></span><textarea x-model="roomEdit.description" rows="4" class="inp"></textarea></label>
+        <label><span class="lbl" x-text="t('desc_ro')"></span><textarea x-model="roomEdit.description_ro" rows="4" class="inp"></textarea></label>
+        <label><span class="lbl" x-text="t('amen_en')"></span><input x-model="roomEdit.amenities" class="inp"></label>
+        <label><span class="lbl" x-text="t('amen_ro')"></span><input x-model="roomEdit.amenities_ro" class="inp"></label>
+        <label><span class="lbl" x-text="t('price')"></span><input type="number" min="0" step="0.01" x-model="roomEdit.price" required class="inp"></label>
+        <label><span class="lbl" x-text="t('weekend_price')"></span><input type="number" min="0" step="0.01" x-model="roomEdit.weekend_price" class="inp"></label>
+        <label><span class="lbl" x-text="t('capacity')"></span><input type="number" min="1" max="20" x-model="roomEdit.capacity" class="inp"></label>
+        <label><span class="lbl" x-text="t('units')"></span><input type="number" min="1" max="100" x-model="roomEdit.units" class="inp"></label>
+        <label><span class="lbl" x-text="t('order')"></span><input type="number" x-model="roomEdit.sort" class="inp"></label>
+        <label class="flex items-center gap-2 pt-6"><input type="checkbox" x-model="roomEdit.active" class="accent-forest w-4 h-4"><span x-text="t('visible')"></span></label>
+      </div>
+      <div class="sticky bottom-0 bg-white px-6 py-4 border-t border-charcoal/10 flex gap-2">
+        <button class="btn btn-primary" x-text="t('save')"></button>
+        <button type="button" @click="roomEdit=null" class="btn btn-ghost" x-text="t('cancel')"></button>
+        <button type="button" x-show="roomEdit.id" @click="deleteRoom()" class="btn btn-ghost !text-red-600 ml-auto"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+      </div>
+    </form>
+  </template>
+</div>
+
+<!-- Confirm dialog -->
+<div x-show="dialog" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center p-6">
+  <div class="absolute inset-0 bg-black/50" @click="closeDialog(false)"></div>
+  <div class="relative bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl" x-trap="!!dialog" @keydown.escape="closeDialog(false)">
+    <p class="text-[15px]" x-text="dialog?.message"></p>
+    <div class="flex justify-end gap-2 mt-6">
+      <button @click="closeDialog(false)" class="btn btn-ghost" x-text="t('cancel')"></button>
+      <button @click="closeDialog(true)" class="btn" :class="dialog?.danger ? 'btn-danger' : 'btn-primary'" x-text="dialog?.okLabel"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="fixed top-4 right-4 z-[70] space-y-2 w-72" aria-live="polite">
+  <template x-for="m in toasts" :key="m.id">
+    <div x-transition class="rounded-xl px-4 py-3 text-sm shadow-lg" :class="m.type==='error' ? 'bg-red-600 text-white' : 'bg-forest text-beige'" x-text="m.msg"></div>
+  </template>
+</div>
+
+</body>
+</html>
